@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng Nhập - Smart Attendance</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .login-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            transition: transform 0.3s;
+        }
+        .login-card:hover { transform: translateY(-5px); }
+        .form-control {
+            border-radius: 25px;
+            padding: 12px 20px;
+            background: #f8f9fa;
+            border: 1px solid #e1e1e1;
+            margin-bottom: 15px;
+        }
+        .form-control:focus { box-shadow: none; border-color: #764ba2; }
+        .btn-primary {
+            border-radius: 25px;
+            padding: 12px;
+            width: 100%;
+            background: linear-gradient(to right, #667eea, #764ba2);
+            border: none;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+        .btn-primary:hover { opacity: 0.9; transform: scale(1.02); }
+        .brand-logo { font-size: 50px; color: #764ba2; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <div class="login-card animate__animated animate__fadeInDown">
+        <div class="brand-logo"><i class="fas fa-fingerprint"></i> 🔐</div>
+        <h3 class="mb-4 fw-bold text-dark">Hệ Thống Điểm Danh</h3>
+        <p class="text-muted mb-4">Vui lòng đăng nhập để tiếp tục</p>
+        
+        <input type="text" id="username" class="form-control" placeholder="Tên đăng nhập">
+        <input type="password" id="password" class="form-control" placeholder="Mật khẩu">
+        
+        <button class="btn btn-primary" onclick="handleLogin()">ĐĂNG NHẬP NGAY</button>
+        <p class="mt-4 text-muted small">© 2026 Smart School AI Project</p>
+    </div>
+
+    <script>
+        async function handleLogin() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+            const btn = document.querySelector('.btn-primary');
+
+            if(!user || !pass) return Swal.fire('Lỗi', 'Vui lòng nhập đủ thông tin!', 'warning');
+
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Đang xử lý...';
+            btn.disabled = true;
+
+            const formData = new FormData();
+            formData.append('username', user);
+            formData.append('password', pass);
+
+            try {
+                const response = await fetch('/api/login', { method: 'POST', body: formData });
+                const data = await response.json();
+
+                if (data.status === "success") {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Thành công!',
+                        text: 'Đang chuyển hướng...',
+                        timer: 1500,
+                        showConfirmButton: false
+                    }).then(() => {
+                        window.location.href = (data.role === "admin") ? "/quan-ly" : "/student-dashboard";
+                    });
+                } else {
+                    Swal.fire('Thất bại', data.message, 'error');
+                    btn.innerHTML = 'ĐĂNG NHẬP NGAY';
+                    btn.disabled = false;
+                }
+            } catch (e) {
+                Swal.fire('Lỗi Server', 'Không thể kết nối đến máy chủ', 'error');
+                btn.innerHTML = 'ĐĂNG NHẬP NGAY';
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

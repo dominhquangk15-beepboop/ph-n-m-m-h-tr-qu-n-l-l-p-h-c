@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard Pro</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root { --primary: #4e73df; --secondary: #858796; --success: #1cc88a; --danger: #e74a3b; --dark: #2c3e50; }
+        body { font-family: 'Poppins', sans-serif; background-color: #f8f9fc; overflow-x: hidden; }
+        
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            height: 100vh;
+            position: fixed;
+            background: linear-gradient(180deg, #4e73df 10%, #224abe 100%);
+            color: white;
+            transition: all 0.3s;
+            box-shadow: 4px 0 10px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+        .sidebar-brand { padding: 1.5rem 1rem; text-align: center; font-weight: 800; font-size: 1.2rem; letter-spacing: 1px; }
+        .nav-link { color: rgba(255,255,255,0.8); padding: 1rem; transition: 0.2s; border-left: 4px solid transparent; cursor: pointer; text-decoration: none; display: block; }
+        .nav-link:hover, .nav-link.active { color: #fff; background: rgba(255,255,255,0.1); border-left-color: #fff; }
+        .nav-link i { margin-right: 10px; width: 20px; text-align: center; }
+        
+        /* Main Content */
+        .content { margin-left: 250px; padding: 2rem; transition: all 0.3s; }
+        
+        /* Cards */
+        .card-box {
+            background: white; border-radius: 15px; border: none;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+            margin-bottom: 2rem;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .card-header { background: white; border-bottom: 1px solid #e3e6f0; padding: 1.5rem; border-radius: 15px 15px 0 0; font-weight: 700; color: var(--primary); }
+        
+        /* Table */
+        .table th { border-top: none; text-transform: uppercase; font-size: 0.85rem; color: var(--secondary); font-weight: 600; }
+        .table td { vertical-align: middle; }
+        .avatar-circle { width: 40px; height: 40px; background: #e3e6f0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; color: var(--primary); }
+
+        /* Badge */
+        .badge-status { padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+        .bg-success-soft { background-color: #d1fae5; color: #065f46; }
+        .bg-danger-soft { background-color: #fee2e2; color: #b91c1c; }
+
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .section { display: none; }
+        .section.active { display: block; }
+        
+        /* Form */
+        .form-control, .form-select { border-radius: 10px; padding: 10px 15px; border: 1px solid #d1d3e2; }
+        .form-control:focus { box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25); border-color: #bac8f3; }
+        .btn-custom { border-radius: 10px; padding: 10px 20px; font-weight: 600; transition: 0.3s; border: none; }
+        .btn-primary-custom { background: var(--primary); color: white; }
+        .btn-primary-custom:hover { background: #2e59d9; transform: translateY(-2px); box-shadow: 0 4px 6px rgba(50, 50, 93, 0.11); }
+        
+        /* Checkbox styling */
+        .chk-container { display: flex; flex-wrap: wrap; gap: 10px; }
+        .chk-item { background: #f8f9fc; padding: 8px 15px; border-radius: 50px; border: 1px solid #e3e6f0; cursor: pointer; user-select: none; transition: 0.2s; }
+        .chk-item:hover { background: #eaecf4; }
+        .chk-item input { margin-right: 8px; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="sidebar-brand">
+            <i class="fas fa-graduation-cap fa-lg"></i> SMART SCHOOL
+        </div>
+        <nav class="nav flex-column mt-4">
+            <a class="nav-link active" onclick="switchTab('dashboard')" id="nav-dashboard"><i class="fas fa-chart-line"></i> Điểm Danh Live</a>
+            <a class="nav-link" onclick="switchTab('students')" id="nav-students"><i class="fas fa-users"></i> Quản Lý Học Sinh</a>
+            <a class="nav-link" onclick="switchTab('schedule')" id="nav-schedule"><i class="fas fa-calendar-alt"></i> Thời Khóa Biểu</a>
+        </nav>
+        <div style="position: absolute; bottom: 20px; width: 100%; padding: 0 1rem;">
+            <a href="/logout" class="btn btn-danger w-100 rounded-pill"><i class="fas fa-sign-out-alt"></i> Đăng Xuất</a>
+        </div>
+    </div>
+
+    <div class="content">
+        <div class="d-flex justify-content-between align-items-center mb-4 animate__animated animate__fadeInDown">
+            <h3 class="text-gray-800 fw-bold">Trang Quản Trị</h3>
+            <div class="bg-white px-3 py-2 rounded-pill shadow-sm text-secondary fw-bold" id="server-clock">
+                <i class="far fa-clock text-primary"></i> Đang tải...
+            </div>
+        </div>
+
+        <div id="sec-dashboard" class="section active">
+            <div class="card-box">
+                <div class="card-body text-center py-5">
+                    <h2 id="live-subject" class="fw-bold mb-2 animate__animated animate__pulse animate__infinite">Đang tải...</h2>
+                    <p class="text-muted mb-0">Hệ thống đang giám sát thời gian thực</p>
+                </div>
+            </div>
+            
+            <div class="card-box">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-list-ul me-2"></i>Danh Sách Điểm Danh</span>
+                    <button class="btn btn-sm btn-success rounded-pill px-3" onclick="downloadExcel()"><i class="fas fa-file-excel me-1"></i> Xuất Excel</button>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0">
+                        <thead class="bg-light"><tr><th>User</th><th>Họ Tên</th><th>Lớp</th><th>Trạng Thái</th><th>Giờ Đến</th></tr></thead>
+                        <tbody id="tb-attendance"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="sec-students" class="section">
+				<div class="d-flex justify-content-between align-items-center mb-3">
+					<h4 class="fw-bold m-0 text-dark">Quản Lý Học Sinh</h4>
+					<div>
+						 <button class="btn btn-success rounded-pill px-3 me-2" onclick="toggleImportPanel()">
+							<i class="fas fa-file-import"></i> Import Excel
+						</button>
+						<button class="btn btn-primary rounded-pill px-3" onclick="toggleAddPanel()">
+							<i class="fas fa-plus"></i> Thêm Thủ Công
+						</button>
+					</div>
+				</div>
+
+				<div id="import-panel" class="card-box animate__animated animate__fadeIn" style="display: none; border-left: 5px solid #1cc88a;">
+					<div class="card-header bg-white text-success fw-bold">
+						<i class="fas fa-file-excel"></i> Nhập Liệu Hàng Loạt
+						<button class="btn btn-sm btn-outline-secondary float-end" onclick="downloadTemplate()">
+							<i class="fas fa-download"></i> Tải File Mẫu
+						</button>
+					</div>
+					<div class="card-body">
+						<div class="alert alert-info small">
+							<strong>Quy trình:</strong><br>
+							1. Tải file mẫu và điền thông tin (Cột: username, password, fullname, classes, image_filename).<br>
+							2. Gom toàn bộ ảnh vào 1 thư mục và nén thành <b>.zip</b>.<br>
+							3. Upload cả 2 file lên đây.
+						</div>
+						<div class="row g-3">
+							<div class="col-md-5">
+								<label class="fw-bold small">1. Chọn File Excel (.xlsx)</label>
+								<input type="file" id="imp-excel" accept=".xlsx, .xls" class="form-control">
+							</div>
+							<div class="col-md-5">
+								<label class="fw-bold small">2. Chọn File Ảnh (.zip)</label>
+								<input type="file" id="imp-zip" accept=".zip" class="form-control">
+							</div>
+							<div class="col-md-2 d-flex align-items-end">
+								<button class="btn btn-success w-100 fw-bold" onclick="executeImport()">
+									TIẾN HÀNH
+								</button>
+							</div>
+						</div>
+						<div id="import-log" class="mt-3 p-2 bg-light rounded small text-danger" style="display:none; max-height: 150px; overflow-y:auto;"></div>
+					</div>
+				</div>
+
+			<div id="add-panel" class="card-box" style="display: block;"> 
+				<div class="card-header"><i class="fas fa-user-plus me-2"></i><span id="form-title-student">Thêm Sinh Viên Mới</span></div>
+					<div class="card-body">
+						<input type="hidden" id="edit-mode-user">
+						<div class="row g-3">
+							<div class="col-md-6"><label>Tên đăng nhập</label><input type="text" id="reg-user" class="form-control" placeholder="VD: nam123"></div>
+							<div class="col-md-6"><label>Mật khẩu</label><input type="password" id="reg-pass" class="form-control" placeholder="Nhập mật khẩu"></div>
+							<div class="col-md-6"><label>Họ và Tên</label><input type="text" id="reg-name" class="form-control" placeholder="VD: Nguyễn Văn Nam"></div>
+							<div class="col-md-6"><label>Ảnh đại diện</label><input type="file" id="reg-file" class="form-control"></div>
+							<div class="col-12"><label class="mb-2 fw-bold">Chọn môn học:</label><div id="class-checkboxes" class="chk-container"></div></div>
+							<div class="col-12 mt-4 text-end">
+								<button class="btn btn-secondary me-2 d-none rounded-pill" id="btn-cancel-student" onclick="resetFormStudent()">Hủy</button>
+								<button class="btn btn-primary-custom rounded-pill px-4" id="btn-save-student" onclick="saveStudent()">Lưu Sinh Viên</button>
+							</div>
+						</div>
+					</div>
+			</div>
+
+			<div class="card-box">
+				<div class="card-body p-0">
+					<table class="table table-hover mb-0">
+						<thead class="bg-light"><tr><th>User</th><th>Họ Tên</th><th>Các Lớp</th><th>Hành Động</th></tr></thead>
+						<tbody id="tb-students"></tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+
+        <div id="sec-schedule" class="section">
+            <div class="card-box">
+                <div class="card-header"><i class="fas fa-calendar-plus me-2"></i><span id="form-title-sch">Quản Lý Lịch Học</span></div>
+                <div class="card-body">
+                    <input type="hidden" id="edit-mode-sch-id">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-2">
+                            <label>Thứ</label>
+                            <select id="sch-day" class="form-select">
+                                <option value="0">Thứ 2</option><option value="1">Thứ 3</option><option value="2">Thứ 4</option>
+                                <option value="3">Thứ 5</option><option value="4">Thứ 6</option><option value="5">Thứ 7</option><option value="6">CN</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4"><label>Tên Môn</label><input type="text" id="sch-name" class="form-control" placeholder="VD: Toán Cao Cấp"></div>
+                        <div class="col-md-2"><label>Bắt đầu</label><input type="time" id="sch-start" class="form-control"></div>
+                        <div class="col-md-2"><label>Kết thúc</label><input type="time" id="sch-end" class="form-control"></div>
+                        <div class="col-md-2">
+                            <button class="btn btn-secondary btn-sm d-none mb-1 w-100" id="btn-cancel-sch" onclick="resetFormSch()">Hủy</button>
+                            <button class="btn btn-primary-custom w-100" id="btn-save-sch" onclick="saveSchedule()">Lưu Lịch</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-box">
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0">
+                        <thead class="bg-light"><tr><th>Thứ</th><th>Môn Học</th><th>Thời Gian</th><th>Hành Động</th></tr></thead>
+                        <tbody id="tb-schedule"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // LOGIC JAVASCRIPT GIỮ NGUYÊN NHƯNG THÊM SWEETALERT
+        const DAYS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ Nhật"];
+        let allStudents = [];
+
+        function switchTab(id) {
+            document.querySelectorAll('.section').forEach(e => e.classList.remove('active'));
+            document.querySelectorAll('.nav-link').forEach(e => e.classList.remove('active'));
+            document.getElementById('sec-'+id).classList.add('active');
+            document.getElementById('nav-'+id).classList.add('active');
+            if(id === 'students') loadAvailableClasses();
+        }
+
+        async function updateData() {
+            try {
+                const res = await fetch('/api/danh-sach-full').then(r => r.json());
+                allStudents = res.students;
+                
+                // Clock
+                const now = new Date();
+                const timeString = now.toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'});
+                const dayString = DAYS[now.getDay() === 0 ? 6 : now.getDay() - 1];
+                document.getElementById('server-clock').innerHTML = `<i class="far fa-clock text-primary"></i> ${dayString}, ${timeString}`;
+
+                // Dashboard
+                const subTitle = document.getElementById('live-subject');
+                if (res.subject && res.subject !== "Không có tiết học") {
+                    subTitle.innerHTML = `<span class="text-success"><i class="fas fa-chalkboard-teacher"></i> Đang học: ${res.subject}</span>`;
+                } else {
+                    subTitle.innerHTML = `<span class="text-secondary"><i class="fas fa-bed"></i> Hiện không có tiết học</span>`;
+                }
+
+                document.getElementById('tb-attendance').innerHTML = res.students.map(s => `
+                    <tr>
+                        <td><div class="avatar-circle">${s.username.charAt(0).toUpperCase()}</div></td>
+                        <td class="fw-bold text-dark">${s.name}</td>
+                        <td><small class="text-muted">${s.classes}</small></td>
+                        <td><span class="badge-status ${s.status.includes('Đã') ? 'bg-success-soft' : 'bg-danger-soft'}">${s.status}</span></td>
+                        <td>${s.time}</td>
+                    </tr>
+                `).join('');
+
+                // Students Tab
+                document.getElementById('tb-students').innerHTML = res.students.map(s => `
+                    <tr>
+                        <td class="fw-bold">${s.username}</td>
+                        <td>${s.name}</td>
+                        <td><span class="badge bg-light text-dark border">${s.classes}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-warning text-white me-1" onclick="editStudent('${s.username}')"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-sm btn-danger" onclick="delStudent('${s.username}')"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch(e) { console.error(e); }
+        }
+
+        // --- STUDENT LOGIC ---
+        async function saveStudent() {
+            const editUser = document.getElementById('edit-mode-user').value;
+            const fd = new FormData();
+            fd.append("username", document.getElementById('reg-user').value);
+            fd.append("password", document.getElementById('reg-pass').value);
+            fd.append("fullname", document.getElementById('reg-name').value);
+            
+            const fileInput = document.getElementById('reg-file');
+            if (fileInput.files.length > 0) fd.append("file", fileInput.files[0]);
+
+            const checkboxes = document.querySelectorAll('.chk-class:checked');
+            const classes = Array.from(checkboxes).map(cb => cb.value);
+            fd.append("classes", JSON.stringify(classes));
+
+            let url = '/dang-ky-full/', method = 'POST';
+            if (editUser) { url = '/api/student/' + editUser; method = 'PUT'; }
+            else if (fileInput.files.length === 0) return Swal.fire('Lỗi', 'Thêm mới cần có Ảnh!', 'error');
+
+            const res = await fetch(url, {method: method, body: fd}).then(r => r.json());
+            if (res.status === 'success') { 
+                Swal.fire('Thành công', res.message, 'success');
+                updateData(); resetFormStudent(); 
+            } else {
+                Swal.fire('Lỗi', res.message || JSON.stringify(res.detail), 'error');
+            }
+        }
+
+        function editStudent(username) {
+            const student = allStudents.find(s => s.username === username);
+            if(!student) return;
+            document.getElementById('reg-user').value = student.username;
+            document.getElementById('reg-user').disabled = true;
+            document.getElementById('reg-name').value = student.name;
+            document.getElementById('reg-pass').value = "";
+            const currentClasses = student.classes.split(', ');
+            document.querySelectorAll('.chk-class').forEach(chk => { chk.checked = currentClasses.includes(chk.value); });
+
+            document.getElementById('edit-mode-user').value = username;
+            document.getElementById('form-title-student').innerText = "Cập Nhật Sinh Viên: " + username;
+            document.getElementById('btn-save-student').innerText = "Lưu Thay Đổi";
+            document.getElementById('btn-cancel-student').classList.remove('d-none');
+            switchTab('students');
+        }
+
+        function resetFormStudent() {
+            document.getElementById('edit-mode-user').value = "";
+            document.getElementById('reg-user').value = ""; document.getElementById('reg-user').disabled = false;
+            document.getElementById('reg-name').value = ""; document.getElementById('reg-pass').value = ""; document.getElementById('reg-file').value = "";
+            document.querySelectorAll('.chk-class').forEach(c => c.checked = false);
+            document.getElementById('form-title-student').innerText = "Thêm Sinh Viên Mới";
+            document.getElementById('btn-save-student').innerText = "Lưu Sinh Viên";
+            document.getElementById('btn-cancel-student').classList.add('d-none');
+        }
+
+        async function delStudent(u) {
+            Swal.fire({ title: 'Bạn chắc chứ?', text: "Dữ liệu sẽ bị xóa vĩnh viễn!", icon: 'warning', showCancelButton: true, confirmButtonText: 'Xóa luôn' }).then(async (result) => {
+                if (result.isConfirmed) {
+                    await fetch('/api/xoa-hoc-sinh/'+u, {method:'DELETE'});
+                    Swal.fire('Đã xóa!', 'Sinh viên đã bị xóa.', 'success');
+                    updateData();
+                }
+            })
+        }
+
+        // --- SCHEDULE LOGIC ---
+        async function loadAvailableClasses() {
+            const res = await fetch('/api/schedule').then(r => r.json());
+            const uniqueClasses = [...new Set(res.map(item => item.name))];
+            const container = document.getElementById('class-checkboxes');
+            container.innerHTML = uniqueClasses.length ? uniqueClasses.map(cls => `<label class="chk-item"><input type="checkbox" value="${cls}" class="chk-class"> ${cls}</label>`).join('') : '<small class="text-danger">Chưa có lịch học nào. Vui lòng tạo lịch trước!</small>';
+        }
+
+        async function loadSchedule() {
+            const res = await fetch('/api/schedule').then(r=>r.json());
+            document.getElementById('tb-schedule').innerHTML = res.map(i => `
+                <tr>
+                    <td><span class="badge bg-info text-dark">${DAYS[i.day]}</span></td>
+                    <td class="fw-bold">${i.name}</td>
+                    <td>${i.start} - ${i.end}</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning text-white me-1" onclick="editSch('${i.id}', '${i.day}', '${i.name}', '${i.start}', '${i.end}')"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-sm btn-danger" onclick="delSch('${i.id}')"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function saveSchedule() {
+            const id = document.getElementById('edit-mode-sch-id').value;
+            const fd = new FormData();
+            fd.append("day", document.getElementById('sch-day').value);
+            fd.append("name", document.getElementById('sch-name').value);
+            fd.append("start", document.getElementById('sch-start').value);
+            fd.append("end", document.getElementById('sch-end').value);
+
+            let url = '/api/schedule', method = 'POST';
+            if(id) { url = '/api/schedule/' + id; method = 'PUT'; }
+
+            const res = await fetch(url, {method:method, body:fd}).then(r=>r.json());
+            if(res.status==='success') { 
+                Swal.fire('Thành công', 'Đã lưu lịch học!', 'success');
+                loadSchedule(); resetFormSch(); loadAvailableClasses(); 
+            } else Swal.fire('Lỗi', res.message, 'error');
+        }
+
+        function editSch(id, day, name, start, end) {
+            document.getElementById('edit-mode-sch-id').value = id;
+            document.getElementById('sch-day').value = day;
+            document.getElementById('sch-name').value = name;
+            document.getElementById('sch-start').value = start;
+            document.getElementById('sch-end').value = end;
+            document.getElementById('form-title-sch').innerText = "Cập Nhật Lịch Học";
+            document.getElementById('btn-save-sch').innerText = "Lưu Thay Đổi";
+            document.getElementById('btn-cancel-sch').classList.remove('d-none');
+        }
+
+        function resetFormSch() {
+            document.getElementById('edit-mode-sch-id').value = ""; document.getElementById('sch-name').value = ""; document.getElementById('sch-start').value = ""; document.getElementById('sch-end').value = "";
+            document.getElementById('form-title-sch').innerText = "Quản Lý Lịch Học";
+            document.getElementById('btn-save-sch').innerText = "Lưu Lịch";
+            document.getElementById('btn-cancel-sch').classList.add('d-none');
+        }
+        
+        async function delSch(id) {
+            Swal.fire({ title: 'Xóa lịch này?', icon: 'question', showCancelButton: true }).then(async (r) => {
+                if(r.isConfirmed) { await fetch('/api/schedule/'+id, {method:'DELETE'}); loadSchedule(); }
+            });
+        }
+
+        function downloadExcel() { window.location.href = "/api/export-excel"; }
+
+        setInterval(updateData, 2000);
+        updateData(); loadSchedule();
+		
+		// --- CÁC HÀM IMPORT MỚI ---
+    function toggleImportPanel() {
+        const p = document.getElementById('import-panel');
+        p.style.display = p.style.display === 'none' ? 'block' : 'none';
+        document.getElementById('add-panel').style.display = 'none'; // Ẩn form thủ công cho gọn
+    }
+
+    function toggleAddPanel() {
+        const p = document.getElementById('add-panel');
+        p.style.display = p.style.display === 'none' ? 'block' : 'none';
+        document.getElementById('import-panel').style.display = 'none';
+    }
+
+    function downloadTemplate() {
+        window.location.href = "/api/download-template";
+    }
+
+    async function executeImport() {
+        const excel = document.getElementById('imp-excel').files[0];
+        const zip = document.getElementById('imp-zip').files[0];
+        const logBox = document.getElementById('import-log');
+
+        if (!excel || !zip) return Swal.fire('Thiếu file', 'Vui lòng chọn cả file Excel và file Zip ảnh!', 'warning');
+
+        // Hiển thị loading
+        Swal.fire({ title: 'Đang xử lý...', text: 'Việc này có thể mất vài phút tùy số lượng ảnh.', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+        const fd = new FormData();
+        fd.append('excel_file', excel);
+        fd.append('zip_file', zip);
+
+        try {
+            const res = await fetch('/api/import-students', { method: 'POST', body: fd }).then(r => r.json());
+            
+            Swal.close();
+
+            if (res.status === 'success') {
+                Swal.fire('Hoàn tất', res.message, 'success');
+                updateData(); // Load lại bảng
+                
+                // Hiển thị log lỗi (nếu có)
+                if (res.log && res.log.length > 0) {
+                    logBox.style.display = 'block';
+                    logBox.innerHTML = '<strong>Chi tiết lỗi:</strong><br>' + res.log.join('<br>');
+                } else {
+                    logBox.style.display = 'none';
+                }
+            } else {
+                Swal.fire('Lỗi', res.message, 'error');
+            }
+        } catch (e) {
+            Swal.fire('Lỗi', 'Không thể kết nối Server', 'error');
+        }
+    }
+    </script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera Điểm Danh</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        body { background-color: #2c3e50; color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; font-family: sans-serif; }
+        
+        .camera-container {
+            position: relative;
+            width: 100%; max-width: 500px;
+            border-radius: 20px; overflow: hidden;
+            box-shadow: 0 0 50px rgba(0, 255, 255, 0.2);
+            border: 4px solid #34495e;
+            background: #000;
+        }
+        video { width: 100%; display: block; }
+        
+        /* Hiệu ứng quét */
+        .scan-line {
+            position: absolute; top: 0; left: 0; width: 100%; height: 5px;
+            background: rgba(0, 255, 170, 0.8);
+            box-shadow: 0 0 15px rgba(0, 255, 170, 0.8);
+            animation: scan 2s linear infinite;
+        }
+        @keyframes scan { 0% { top: 0%; } 100% { top: 100%; } }
+
+        .info-box { background: rgba(0,0,0,0.6); padding: 15px; border-radius: 10px; margin-top: 20px; text-align: center; width: 90%; max-width: 500px; backdrop-filter: blur(5px); }
+        .btn-capture {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            border: none; padding: 15px 40px; border-radius: 50px;
+            font-size: 1.2rem; font-weight: bold; color: white;
+            box-shadow: 0 10px 20px rgba(52, 152, 219, 0.4);
+            transition: 0.3s; margin-top: 20px; width: 80%;
+        }
+        .btn-capture:hover:not(:disabled) { transform: scale(1.05); box-shadow: 0 15px 25px rgba(52, 152, 219, 0.6); }
+        .btn-capture:disabled { background: #7f8c8d; cursor: not-allowed; box-shadow: none; }
+        
+        #gps-status { font-size: 0.9rem; margin-bottom: 10px; }
+        .text-success { color: #2ecc71 !important; } .text-danger { color: #e74c3c !important; }
+    </style>
+</head>
+<body>
+
+    <h3 class="mb-4 animate__animated animate__fadeInDown"><i class="fas fa-robot"></i> Điểm Danh AI</h3>
+
+    <div class="camera-container animate__animated animate__zoomIn">
+        <div class="scan-line"></div>
+        <video id="video" autoplay playsinline></video>
+        <canvas id="canvas" style="display:none;"></canvas>
+    </div>
+
+    <div class="info-box animate__animated animate__fadeInUp">
+        <div id="gps-status"><i class="fas fa-satellite-dish fa-spin"></i> Đang tìm tín hiệu GPS...</div>
+        <button id="btn-capture" class="btn-capture" onclick="captureAndSend()" disabled>
+            <i class="fas fa-camera"></i> ĐIỂM DANH
+        </button>
+    </div>
+
+    <div class="mt-4">
+        <a href="/student-dashboard" class="text-white text-decoration-none"><i class="fas fa-arrow-left"></i> Quay lại Dashboard</a>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const btnCapture = document.getElementById('btn-capture');
+        const gpsText = document.getElementById('gps-status');
+        let currentLat = 0, currentLon = 0;
+
+        // 1. Camera
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })
+            .then(stream => video.srcObject = stream)
+            .catch(err => Swal.fire('Lỗi Camera', 'Không thể mở camera: ' + err, 'error'));
+
+        // 2. GPS
+        if ("geolocation" in navigator) {
+            navigator.geolocation.watchPosition(
+                (pos) => {
+                    currentLat = pos.coords.latitude;
+                    currentLon = pos.coords.longitude;
+                    gpsText.innerHTML = `<i class="fas fa-check-circle text-success"></i> GPS Tốt: ${currentLat.toFixed(4)}, ${currentLon.toFixed(4)}`;
+                    btnCapture.disabled = false;
+                    btnCapture.innerHTML = '<i class="fas fa-camera"></i> CHỤP HÌNH';
+                },
+                (err) => {
+                    gpsText.innerHTML = '<i class="fas fa-times-circle text-danger"></i> Mất tín hiệu GPS (Hãy bật vị trí)';
+                    btnCapture.disabled = true;
+                },
+                { enableHighAccuracy: true }
+            );
+        }
+
+        function captureAndSend() {
+            const canvas = document.getElementById('canvas');
+            canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+
+            btnCapture.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang xử lý...';
+            btnCapture.disabled = true;
+
+            canvas.toBlob(blob => {
+                const fd = new FormData();
+                fd.append('file', blob, 'capture.jpg');
+                fd.append('lat', currentLat); fd.append('lon', currentLon);
+
+                fetch('/diem-danh/', { method: 'POST', body: fd })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.status === "success") {
+                        Swal.fire({ title: 'Thành công!', text: `Xin chào ${data.student_name}`, icon: 'success', timer: 2000, showConfirmButton: false })
+                        .then(() => window.location.href = "/student-dashboard");
+                    } else {
+                        Swal.fire('Thất bại', data.message, 'error');
+                        btnCapture.innerHTML = '<i class="fas fa-camera"></i> THỬ LẠI';
+                        btnCapture.disabled = false;
+                    }
+                })
+                .catch(() => {
+                    Swal.fire('Lỗi', 'Không kết nối được Server', 'error');
+                    btnCapture.disabled = false;
+                });
+            }, 'image/jpeg');
+        }
+    </script>
+</body>
+</html>
